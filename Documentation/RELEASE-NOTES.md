@@ -1,4 +1,4 @@
-## LAssassin-76 0.6.0
+## LAssassin-76 0.6.1
 
 - Updated the macOS Audio Unit editor integration to JUCE 8.0.13. The AU declares its sandbox compatibility, and the AU and VST3 use distinct macOS bundle identifiers. The existing AU component codes and VST3 plug-in ID are retained for saved sessions.
 - Added **SETUP → UI SCALE** with - and + buttons, from 60% to 150%. The setting is saved per instance in the DAW project. New and older Mac sessions without a saved scale open at 75%, and Windows starts at 100%.

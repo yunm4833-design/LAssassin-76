@@ -33,7 +33,7 @@ Windows: use Visual Studio 2022 C++ Desktop tools, `-G "Visual Studio 17 2022" -
 macOS: Xcode command-line tools; add `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0` for Universal bundles.
 Linux developer dependencies and detailed DSP constants are documented in README.zh-CN.md.
 
-GitHub Actions builds both native platforms. Tags matching the CMake version (`v0.6.0`) or a manual publish dispatch create a prerelease after all build and validation gates pass. Each package includes its matching source tag and license notices.
+GitHub Actions builds both native platforms. Tags matching the CMake version (`v0.6.1`) or a manual publish dispatch create a prerelease after all build and validation gates pass. Each package includes its matching source tag and license notices.
 
 ## Model and validation limits
 

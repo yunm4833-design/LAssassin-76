@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(LAssassin76 VERSION 0.6.0 LANGUAGES C CXX)
+project(LAssassin76 VERSION 0.6.1 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(JUCE_PATH "" CACHE PATH "Path to a JUCE 8 checkout (optional)")

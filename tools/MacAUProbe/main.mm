@@ -27,7 +27,7 @@ static id<AUCocoaUIBase> getViewFactory(AudioUnit unit)
     Class factoryClass = [bundle classNamed:className];
     check(factoryClass != Nil, "Cocoa factory class could not be resolved from the advertised bundle");
     id<AUCocoaUIBase> factory = [[factoryClass alloc] init];
-    check([factory respondsToSelector:@selector(uiViewForAudioUnit:withSize:)],
+    check([(NSObject*) factory respondsToSelector:@selector(uiViewForAudioUnit:withSize:)],
           "Cocoa factory does not implement the editor entry point");
     return factory;
 }
