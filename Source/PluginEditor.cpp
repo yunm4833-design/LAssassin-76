@@ -10,8 +10,8 @@ constexpr std::array<int, 8> zoomSteps{60, 75, 80, 90, 100, 110, 125, 150};
 
 juce::Rectangle<int> editorBounds(int percent)
 {
-    const int scaledWidth = juce::roundToInt(referenceWidth * percent / 100.0);
-    return {scaledWidth, juce::roundToInt(scaledWidth * double(height) / width)};
+    const int scaledWidth = int(std::lround(referenceWidth * percent / 100.0));
+    return {scaledWidth, int(std::lround(scaledWidth * double(height) / width))};
 }
 juce::Font retroFont(float size, bool display = false)
 {
