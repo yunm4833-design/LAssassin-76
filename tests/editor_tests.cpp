@@ -31,11 +31,15 @@ int main(int argc, char **argv)
         LAssassinProcessor processor;
         processor.prepareToPlay(48000, 128);
         std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditor());
-        const auto defaultWidth = JUCE_MAC ? 1043 : 1390;
+#if JUCE_MAC
+        constexpr int defaultWidth = 1043;
+#else
+        constexpr int defaultWidth = 1390;
+#endif
         check(editor->getWidth() == defaultWidth, "wrong default editor width");
-        const auto snapshot = editor->createComponentSnapshot(editor->getLocalBounds());
-        const auto parchment = snapshot.getPixelAt(defaultWidth / 5, snapshot.getHeight() / 3);
-        const auto steel = snapshot.getPixelAt(defaultWidth * 4 / 5, snapshot.getHeight() / 3);
+        const auto defaultSnapshot = editor->createComponentSnapshot(editor->getLocalBounds());
+        const auto parchment = defaultSnapshot.getPixelAt(defaultWidth / 5, defaultSnapshot.getHeight() / 3);
+        const auto steel = defaultSnapshot.getPixelAt(defaultWidth * 4 / 5, defaultSnapshot.getHeight() / 3);
         check(parchment.getBrightness() > steel.getBrightness() + .15f,
               "editor snapshot did not render the embedded skin");
         const char *sliders[]{"peak",    "laGain", "fetIn", "fetOut", "attack",
