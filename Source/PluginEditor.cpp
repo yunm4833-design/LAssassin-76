@@ -5,6 +5,14 @@ namespace
 {
 const juce::Colour ivory{0xffeee4cb}, ink{0xff171819}, red{0xffa3141a}, cyan{0xff6fe7ff}, brass{0xffb79a62};
 constexpr int width = 1738, height = 905;
+constexpr int referenceWidth = 1390;
+constexpr std::array<int, 8> zoomSteps{60, 75, 80, 90, 100, 110, 125, 150};
+
+juce::Rectangle<int> editorBounds(int percent)
+{
+    const int scaledWidth = juce::roundToInt(referenceWidth * percent / 100.0);
+    return {scaledWidth, juce::roundToInt(scaledWidth * double(height) / width)};
+}
 juce::Font retroFont(float size, bool display = false)
 {
     static auto displayFace = juce::Typeface::createSystemTypefaceFor(
@@ -225,7 +233,7 @@ void LAssassinEditor::OptionsPanel::paint(juce::Graphics &g)
     text(g, "CHANNEL MODE", {310, 12, 205, 27}, 22, brass);
     text(g, "OVERSAMPLING", {540, 12, 210, 27}, 22, brass);
     text(g, "SIDECHAIN HPF", {20, 106, 230, 30}, 22, brass);
-    text(g, "LAssassin-76  |  0.5.0", {680, 150, 270, 28}, 20, ivory);
+    text(g, "UI SCALE", {477, 150, 128, 32}, 22, brass);
 }
 LAssassinEditor::LAssassinEditor(LAssassinProcessor &p) : AudioProcessorEditor(p), owner(p)
 {
@@ -399,11 +407,29 @@ LAssassinEditor::LAssassinEditor(LAssassinProcessor &p) : AudioProcessorEditor(p
     };
     background =
         juce::ImageCache::getFromMemory(LAssassinSkin::Backplate_png, LAssassinSkin::Backplate_pngSize);
+    for (auto* button : {&zoomOut, &zoomIn})
+        options.addAndMakeVisible(*button);
+    zoomOut.setName("Decrease interface scale");
+    zoomIn.setName("Increase interface scale");
+    zoomOut.setComponentID("zoomOut");
+    zoomIn.setComponentID("zoomIn");
+    zoomOut.setTooltip("Make the interface smaller");
+    zoomIn.setTooltip("Make the interface larger");
+    zoomOut.onClick = [this] { stepEditorZoom(false); };
+    zoomIn.onClick = [this] { stepEditorZoom(true); };
+    options.addAndMakeVisible(zoomValue);
+    zoomValue.setComponentID("zoomValue");
+    zoomValue.setName("Interface scale");
+    zoomValue.setJustificationType(juce::Justification::centred);
+
     previousOrder = order.getToggleState();
+    setOpaque(true);
     setResizable(true, false);
     getConstrainer()->setFixedAspectRatio(double(width) / height);
-    setResizeLimits(1043, 543, 2086, 1086);
-    setSize(1390, 724);
+    const auto smallest = editorBounds(LAssassinProcessor::minimumEditorZoom);
+    const auto largest = editorBounds(LAssassinProcessor::maximumEditorZoom);
+    setResizeLimits(smallest.getWidth(), smallest.getHeight(), largest.getWidth(), largest.getHeight());
+    applyEditorZoom(owner.getEditorZoom());
     timerCallback();
     startTimerHz(60);
 }
@@ -429,10 +455,36 @@ void LAssassinEditor::updateReadout(size_t i)
                                                                              : ""),
                     juce::dontSendNotification);
 }
+void LAssassinEditor::applyEditorZoom(int percent)
+{
+    appliedZoom = percent;
+    zoomValue.setText(juce::String(percent) + "%", juce::dontSendNotification);
+    zoomOut.setEnabled(percent > zoomSteps.front());
+    zoomIn.setEnabled(percent < zoomSteps.back());
+    const auto bounds = editorBounds(percent);
+    setSize(bounds.getWidth(), bounds.getHeight());
+}
+
+void LAssassinEditor::stepEditorZoom(bool increase)
+{
+    const int current = owner.getEditorZoom();
+    auto next = increase ? std::upper_bound(zoomSteps.begin(), zoomSteps.end(), current)
+                         : std::lower_bound(zoomSteps.begin(), zoomSteps.end(), current);
+    if (!increase && next != zoomSteps.begin())
+        --next;
+    if (next != zoomSteps.end())
+    {
+        owner.setEditorZoom(*next);
+        applyEditorZoom(*next);
+    }
+}
+
 void LAssassinEditor::resized()
 {
-    surface.setTransform(
-        juce::AffineTransform::scale(float(getWidth()) / width, float(getHeight()) / height));
+    const auto scale = std::min(float(getWidth()) / width, float(getHeight()) / height);
+    panelTransform = juce::AffineTransform::scale(scale).translated(
+        (float(getWidth()) - width * scale) * .5f, (float(getHeight()) - height * scale) * .5f);
+    surface.setTransform(panelTransform);
     const juce::Rectangle<int> knobBounds[]{
         {183, 429, 146, 146},  {517, 429, 146, 146},  {1085, 193, 150, 150},
         {1413, 193, 150, 150}, {1103, 435, 114, 114}, {1431, 435, 114, 114},
@@ -458,6 +510,9 @@ void LAssassinEditor::resized()
         ratios[i].setBounds(1131 + int(i) * 102, 635, 107, 65);
     options.setBounds(448, 92, 988, 194);
     calibration.setBounds(25, 148, 420, 36);
+    zoomOut.setBounds(625, 146, 49, 40);
+    zoomValue.setBounds(675, 146, 96, 40);
+    zoomIn.setBounds(772, 146, 49, 40);
     presets.setBounds(20, 45, 270, 38);
     mode.setBounds(310, 45, 205, 38);
     oversampling.setBounds(540, 45, 210, 38);
@@ -593,7 +648,8 @@ void LAssassinEditor::drawBypass(juce::Graphics &g, juce::Rectangle<float> b)
 }
 void LAssassinEditor::paint(juce::Graphics &g)
 {
-    g.addTransform(juce::AffineTransform::scale(float(getWidth()) / width, float(getHeight()) / height));
+    g.fillAll(ink);
+    g.addTransform(panelTransform);
     g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
     g.drawImageAt(background, 0, 0);
     drawVu(g);
@@ -615,6 +671,9 @@ void LAssassinEditor::paint(juce::Graphics &g)
 }
 void LAssassinEditor::timerCallback()
 {
+    if (const int restoredZoom = owner.getEditorZoom(); restoredZoom != appliedZoom)
+        applyEditorZoom(restoredZoom);
+
     auto follow = [](float old, float target, float fall)
     { return old + (target - old) * (target > old ? .48f : fall); };
     optical = follow(optical, owner.laGR.load(std::memory_order_relaxed), .075f);

@@ -21,7 +21,7 @@ Ivory optical panel, black steel FET section, feather VU, blade ratio buttons, r
 
 ## Build
 
-C++17, CMake 3.22+, JUCE 8.0.6 (fetched automatically, or `-DJUCE_PATH=/path/to/JUCE`).
+C++17, CMake 3.22+, JUCE 8.0.13 (fetched automatically, or `-DJUCE_PATH=/path/to/JUCE`).
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DLASSASSIN_BUILD_STANDALONE=OFF
@@ -33,7 +33,7 @@ Windows: use Visual Studio 2022 C++ Desktop tools, `-G "Visual Studio 17 2022" -
 macOS: Xcode command-line tools; add `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0` for Universal bundles.
 Linux developer dependencies and detailed DSP constants are documented in README.zh-CN.md.
 
-GitHub Actions builds both native platforms. Tags matching the CMake version (`v0.5.0`) or a manual publish dispatch create a prerelease after all build and validation gates pass. Each package includes its matching source tag and license notices.
+GitHub Actions builds both native platforms. Tags matching the CMake version (`v0.6.0`) or a manual publish dispatch create a prerelease after all build and validation gates pass. Each package includes its matching source tag and license notices.
 
 ## Model and validation limits
 

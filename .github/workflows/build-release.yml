@@ -69,6 +69,17 @@ jobs:
           done
           cat auval.log
           exit "$result"
+      - name: Exercise native Audio Unit editor
+        if: runner.os == 'macOS'
+        run: |
+          au="build/LAssassin76_artefacts/Release/AU/LAssassin-76.component/Contents/Info.plist"
+          vst="build/LAssassin76_artefacts/Release/VST3/LAssassin-76.vst3/Contents/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$au")" = audio.independent.lassassin76
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$vst")" = audio.independent.lassassin76.vst3
+          test "$(/usr/libexec/PlistBuddy -c 'Print :AudioComponents:0:sandboxSafe' "$au")" = true
+          xcrun clang++ -std=c++17 -fobjc-arc tools/MacAUProbe/main.mm \
+            -framework AppKit -framework AudioToolbox -o build/macos-au-ui-probe
+          build/macos-au-ui-probe
       - name: Package
         run: python scripts/package_release.py --platform ${{ matrix.platform }} --artefacts build/LAssassin76_artefacts/Release --out dist
       - uses: actions/upload-artifact@v4

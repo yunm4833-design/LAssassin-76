@@ -35,6 +35,19 @@ class LAssassinProcessor final : public juce::AudioProcessor
     std::atomic<float> laGR{0}, fetGR{0}, totalGR{0}, inputDb{-180}, outputDb{-180};
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
 
+    static constexpr int minimumEditorZoom = 60, maximumEditorZoom = 150;
+#if JUCE_MAC
+    static constexpr int defaultEditorZoom = 75;
+#else
+    static constexpr int defaultEditorZoom = 100;
+#endif
+    int getEditorZoom() const noexcept { return editorZoom.load(std::memory_order_relaxed); }
+    void setEditorZoom(int percent) noexcept
+    {
+        editorZoom.store(std::clamp(percent, minimumEditorZoom, maximumEditorZoom),
+                         std::memory_order_relaxed);
+    }
+
   private:
     void processInternal(juce::AudioBuffer<float> &, juce::MidiBuffer &, bool hostBypassed);
     assassin::Values snapshot() const;
@@ -50,5 +63,6 @@ class LAssassinProcessor final : public juce::AudioProcessor
     double fs = 48000;
     int maxBlock = 512;
     std::atomic<int> currentProgram{0};
+    std::atomic<int> editorZoom{defaultEditorZoom};
     float dryPower = 0, wetPower = 0, autoDb = 0, powerPole = 0, autoPole = 0;
 };

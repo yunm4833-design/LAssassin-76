@@ -42,7 +42,7 @@ shutil.copy2(ROOT / 'Documentation/RELEASE-NOTES.md', stage / 'RELEASE-NOTES.md'
 shutil.copy2(ROOT / 'Assets/Skin/README.md', stage / 'SKIN-NOTICES.md')
 (stage / 'SOURCE.txt').write_text(
     f'Corresponding source for {VERSION}:\nhttps://github.com/yunm4833-design/LAssassin-76/tree/v{VERSION}\n'
-    'JUCE 8.0.6: https://github.com/juce-framework/JUCE/tree/8.0.6\n', encoding='utf-8')
+    'JUCE 8.0.13: https://github.com/juce-framework/JUCE/tree/8.0.13\n', encoding='utf-8')
 archive = args.out / f'LAssassin-76-v{VERSION}-{name}.zip'
 if archive.exists():
     archive.unlink()

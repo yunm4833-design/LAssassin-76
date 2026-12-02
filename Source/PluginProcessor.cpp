@@ -257,6 +257,7 @@ void LAssassinProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto tree = apvts.copyState();
     tree.setProperty("program", currentProgram.load(std::memory_order_relaxed), nullptr);
+    tree.setProperty("editorZoom", getEditorZoom(), nullptr);
     auto xml = tree.createXml();
     copyXmlToBinary(*xml, dest);
 }
@@ -283,6 +284,7 @@ void LAssassinProcessor::setStateInformation(const void *data, int size)
                 tree.appendChild(calibrationState, nullptr);
             }
             currentProgram = std::clamp(int(tree.getProperty("program", 0)), 0, 4);
+            setEditorZoom(int(tree.getProperty("editorZoom", defaultEditorZoom)));
             apvts.replaceState(tree);
         }
 }

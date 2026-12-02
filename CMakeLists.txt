@@ -1,16 +1,16 @@
 cmake_minimum_required(VERSION 3.22)
-project(LAssassin76 VERSION 0.5.0 LANGUAGES C CXX)
+project(LAssassin76 VERSION 0.6.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(JUCE_PATH "" CACHE PATH "Path to a JUCE 8 checkout (optional)")
 option(LASSASSIN_INSTALLED_JUCE "Use a preinstalled JUCE package" OFF)
 if(LASSASSIN_INSTALLED_JUCE)
-    find_package(JUCE 8.0.6 EXACT CONFIG REQUIRED)
+    find_package(JUCE 8.0.13 EXACT CONFIG REQUIRED)
 elseif(JUCE_PATH)
     add_subdirectory("${JUCE_PATH}" JUCE)
 else()
     include(FetchContent)
-    FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.6 GIT_SHALLOW TRUE)
+    FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.13 GIT_SHALLOW TRUE)
     FetchContent_MakeAvailable(JUCE)
 endif()
 option(LASSASSIN_BUILD_STANDALONE "Build the standalone application" ON)
@@ -29,7 +29,27 @@ juce_add_plugin(LAssassin76 COMPANY_NAME "Independent Audio" BUNDLE_ID "audio.in
     PLUGIN_MANUFACTURER_CODE LAsn PLUGIN_CODE La76 FORMATS ${formats}
     PRODUCT_NAME "LAssassin-76" IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
     IS_MIDI_EFFECT FALSE COPY_PLUGIN_AFTER_BUILD FALSE VST3_CATEGORIES Fx Dynamics
-    VST3_AUTO_MANIFEST ${lassassin_manifest})
+    AU_SANDBOX_SAFE TRUE VST3_AUTO_MANIFEST ${lassassin_manifest})
+if(APPLE)
+    # Keep the Audio Unit bundle identity used by existing Logic projects.
+    # Give VST3 and Standalone their own bundle identities for macOS lookup.
+    foreach(format IN ITEMS VST3 Standalone)
+        if(TARGET LAssassin76_${format})
+            get_target_property(juce_plist LAssassin76_${format} MACOSX_BUNDLE_INFO_PLIST)
+            set(format_plist "${CMAKE_CURRENT_BINARY_DIR}/LAssassin-${format}-Info.plist")
+            file(READ "${juce_plist}" plist_content)
+            file(WRITE "${format_plist}" "${plist_content}")
+            string(TOLOWER "${format}" format_suffix)
+            set(format_bundle_id "audio.independent.lassassin76.${format_suffix}")
+            execute_process(COMMAND /usr/libexec/PlistBuddy
+                -c "Set :CFBundleIdentifier ${format_bundle_id}" "${format_plist}"
+                COMMAND_ERROR_IS_FATAL ANY)
+            set_target_properties(LAssassin76_${format} PROPERTIES
+                MACOSX_BUNDLE_INFO_PLIST "${format_plist}"
+                XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${format_bundle_id}")
+        endif()
+    endforeach()
+endif()
 juce_add_binary_data(LAssassinFonts NAMESPACE LAssassinFonts HEADER_NAME LAssassinFonts.h
     SOURCES Assets/Fonts/CinzelDecorative-Bold.ttf Assets/Fonts/ZillaSlab-Bold.ttf)
 juce_add_binary_data(LAssassinSkin NAMESPACE LAssassinSkin HEADER_NAME LAssassinSkin.h
@@ -66,7 +86,7 @@ if(BUILD_TESTING)
     target_include_directories(integration_tests PRIVATE Source)
     target_compile_definitions(integration_tests PRIVATE JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
     add_test(NAME processor_integration COMMAND integration_tests)
-    if(NOT WIN32 AND NOT APPLE)
+    if(NOT WIN32)
         add_executable(editor_tests tests/editor_tests.cpp)
         target_link_libraries(editor_tests PRIVATE LAssassin76)
         target_include_directories(editor_tests PRIVATE Source ${juce_module_includes})
@@ -76,7 +96,7 @@ if(BUILD_TESTING)
 endif()
 
 if(BUILD_TESTING AND WIN32)
-    set(VST3_SDK "${JUCE_MODULES_DIR}/juce_audio_processors/format_types/VST3_SDK")
+    set(VST3_SDK "${JUCE_MODULES_DIR}/juce_audio_processors_headless/format_types/VST3_SDK")
     add_subdirectory(tools/WindowsProbe)
     add_test(NAME windows_vst3_load COMMAND LAssassinProbe "$<TARGET_FILE:LAssassin76_VST3>")
 endif()

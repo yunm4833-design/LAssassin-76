@@ -31,7 +31,13 @@ int main(int argc, char **argv)
         LAssassinProcessor processor;
         processor.prepareToPlay(48000, 128);
         std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditor());
-        check(editor->getWidth() == 1390 && editor->getHeight() == 724, "wrong editor bounds");
+        const auto defaultWidth = JUCE_MAC ? 1043 : 1390;
+        check(editor->getWidth() == defaultWidth, "wrong default editor width");
+        const auto snapshot = editor->createComponentSnapshot(editor->getLocalBounds());
+        const auto parchment = snapshot.getPixelAt(defaultWidth / 5, snapshot.getHeight() / 3);
+        const auto steel = snapshot.getPixelAt(defaultWidth * 4 / 5, snapshot.getHeight() / 3);
+        check(parchment.getBrightness() > steel.getBrightness() + .15f,
+              "editor snapshot did not render the embedded skin");
         const char *sliders[]{"peak",    "laGain", "fetIn", "fetOut", "attack",
                               "release", "in",     "out",   "mix",    "hpf"};
         for (auto *id : sliders)
@@ -83,6 +89,31 @@ int main(int argc, char **argv)
         setup->setToggleState(true, juce::dontSendNotification);
         setup->onClick();
         check(options->isVisible(), "setup panel did not open");
+        auto* zoomOut = dynamic_cast<juce::Button *>(find(*editor, "zoomOut"));
+        auto* zoomIn = dynamic_cast<juce::Button *>(find(*editor, "zoomIn"));
+        auto* zoomValue = dynamic_cast<juce::Label *>(find(*editor, "zoomValue"));
+        check(zoomOut && zoomIn && zoomValue, "missing zoom controls");
+        for (int i = 0; i < 8 && zoomOut->isEnabled(); ++i)
+            zoomOut->onClick();
+        check(zoomValue->getText() == "60%" && editor->getWidth() == 834 && editor->getHeight() == 434,
+              "the minimum zoom did not resize the panel");
+        check(!zoomOut->isEnabled(), "minimum zoom should disable decrease");
+        zoomIn->onClick();
+        check(zoomValue->getText() == "75%" && editor->getWidth() == 1043, "zoom increase failed");
+        juce::MemoryBlock savedZoom;
+        processor.getStateInformation(savedZoom);
+        editor.reset();
+        editor.reset(processor.createEditor());
+        check(editor->getWidth() == 1043, "reopening the editor lost the selected zoom");
+        zoomValue = dynamic_cast<juce::Label *>(find(*editor, "zoomValue"));
+        processor.setEditorZoom(125);
+        pump();
+        check(editor->getWidth() == 1738, "larger zoom did not resize the editor");
+        processor.setStateInformation(savedZoom.getData(), int(savedZoom.getSize()));
+        pump();
+        check(editor->getWidth() == 1043 && zoomValue->getText() == "75%",
+              "restoring state did not update the open editor");
+        setup = dynamic_cast<juce::Button *>(find(*editor, "setup"));
         setup->setToggleState(false, juce::dontSendNotification);
         setup->onClick();
         auto *reverse = dynamic_cast<juce::Button *>(find(*editor, "orderReverse"));

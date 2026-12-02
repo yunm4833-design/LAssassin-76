@@ -43,3 +43,14 @@ the colour stage. This changes the level driving the next compressor when 2A is
 first. The three measured settings do not establish accuracy over all controls;
 intermediate/unmeasured settings are interpolated. No reference-comparison
 changes are made to the 1176 stage in this release.
+
+## 0.6.0 Interface scaling and Logic Pro
+
+Open **SETUP → UI SCALE** and use **− / +** to select a size from 60% to 150%.
+The project stores the selection for each plug-in instance. With no saved scale,
+macOS opens at 75% (1043 × 543 points), and Windows opens at 100%.
+
+For Logic Pro, quit Logic and replace the entire `LAssassin-76.component` bundle.
+Keep a single installed copy across `~/Library/Audio/Plug-Ins/Components/` and
+`/Library/Audio/Plug-Ins/Components/`. Reopen Logic and use **Logic Pro →
+Settings → Plug-in Manager → Reset & Rescan Selection** for LAssassin-76.

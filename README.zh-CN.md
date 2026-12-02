@@ -21,7 +21,7 @@ Source/
 
 ## 构建
 
-安装 C++17 编译器、CMake >= 3.22、Git；首次配置会拉取固定 JUCE 8.0.6。也可传 `-DJUCE_PATH=/absolute/path/to/JUCE` 使用本地副本。商业分发前按实际用途确认 JUCE 许可证。
+安装 C++17 编译器、CMake >= 3.22、Git；首次配置会拉取固定 JUCE 8.0.13。也可传 `-DJUCE_PATH=/absolute/path/to/JUCE` 使用本地副本。商业分发前按实际用途确认 JUCE 许可证。
 
 Linux 开发依赖可安装：
 

@@ -43,6 +43,8 @@ class LAssassinEditor final : public juce::AudioProcessorEditor, private juce::T
     void drawMeters(juce::Graphics &);
     void drawBypass(juce::Graphics &, juce::Rectangle<float>);
     void updateReadout(size_t);
+    void applyEditorZoom(int percent);
+    void stepEditorZoom(bool increase);
     LAssassinProcessor &owner;
     AssassinLookAndFeel theme;
     juce::Component surface;
@@ -56,6 +58,10 @@ class LAssassinEditor final : public juce::AudioProcessorEditor, private juce::T
         orderReverse{juce::String::fromUTF8("LA-2A → 1176")};
     std::array<juce::TextButton, 5> ratios;
     juce::ComboBox presets, mode, oversampling;
+    juce::TextButton zoomOut{"-"}, zoomIn{"+"};
+    juce::Label zoomValue;
+    juce::AffineTransform panelTransform;
+    int appliedZoom = 0;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> buttons;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>> combos;
     std::unique_ptr<juce::ParameterAttachment> ratioAttachment;
